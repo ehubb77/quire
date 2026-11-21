@@ -24,6 +24,13 @@ Forgot the password: `docker exec quire node lib/reset-password.js 'new password
 
 Settings (compose.yaml): `OLLAMA_URL`, `OLLAMA_MODEL` (default qwen2.5:7b), `OLLAMA_CTX` (default 8192).
 
+## Android app
+
+`android/` is a small WebView shell (package app.quire.writer) that adds voice notes, camera photos, downloads,
+printing to PDF, share-to-Quire and the back button. Build it without Gradle: `KEYSTORE=/path/quire.keystore android/build.sh`
+(needs Ubuntu packages aapt apksigner dalvik-exchange android-sdk-platform-23 zipalign and a JDK; keep the same
+keystore for every update). Copy the APK to `public/quire.apk`; it's served at `/quire.apk`.
+
 ## Test
 
 `npm test` runs a quick end-to-end check against a temporary data folder.

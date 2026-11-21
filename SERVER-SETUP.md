@@ -9,17 +9,18 @@ Paste this into the Claude session on the server:
 > quire → Settings → Deploy keys). Check the Ollama container is called `ollama` and is on the `mediahubb`
 > Docker network; if not, set `OLLAMA_URL` in compose.yaml to an address Quire can reach (like
 > `http://192.168.1.110:11434`), and check `qwen2.5:7b` is pulled (`docker exec ollama ollama list`).
-> Then run `./update.sh`. It should log "Quire 0.1.0 on :8112".
+> Then run `./update.sh`. It should log "Quire 0.1.1 on :8112".
 
 Then:
 
 1. **At home**, open **http://192.168.1.110:8112** and make your account (only possible from your own Wi‑Fi).
    Your name becomes the author on exports.
-2. Make the public address (needed for voice notes and photos on the phone, which only work over https):
+2. Make the public address (the Android app uses it, and voice notes need https):
    DNS CNAME `quire` → `ehubb.ddns.net`, then in Nginx Proxy Manager a proxy host `quire.mediahubb.me` →
    `quire` port `8112`, Let's Encrypt, Force SSL.
-3. Phone: open **https://quire.mediahubb.me** in Chrome, sign in, then menu → **Add to Home screen**.
-   It opens on Notes.
+3. Phone: open **https://quire.mediahubb.me/quire.apk**, install it (allow "install unknown apps" for Chrome
+   if asked), open **Quire** and sign in. It opens on Notes. You can also share text from any app into Quire
+   and it becomes a quick note. Exports save to Downloads; PDF opens Android's print screen (Save as PDF).
 
 Back up `/opt/docker/stacks/quire/data`: that's every book, note, picture and voice note.
 Later updates: tell the server session "run /opt/docker/stacks/quire/update.sh".

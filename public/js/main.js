@@ -19,6 +19,7 @@ function applyLook() {
   document.documentElement.dataset.font = s.font || 'literata';
   document.documentElement.style.setProperty('--page-size', (s.size || 18) + 'px');
   $('meta[name=theme-color]').content = dark ? '#25201C' : '#F6F0E4';
+  if (window.QuireNative) try { QuireNative.setTheme(dark); } catch {}
 }
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyLook);
 
@@ -196,7 +197,8 @@ function appMenu(anchor) {
     { label: 'Trash', icon: 'trash', on: trash },
     { label: 'Change password', icon: 'info', on: password },
     { label: 'Sign out', icon: 'left', on: async () => { await write.flush(); await api('/api/logout', { method: 'POST' }); location.reload(); } },
-    { head: `Quire ${config.version || ''}` },
+    ...(!window.QuireNative && /Android/i.test(navigator.userAgent) ? [{ label: 'Get the Android app', icon: 'download', on: () => { location.href = '/quire.apk'; } }] : []),
+    { head: `Quire ${config.version || ''}${window.QuireNative ? ' · app ' + QuireNative.version() : ''}` },
   ]);
 }
 async function textLook() {
@@ -227,6 +229,31 @@ async function password() {
   if (!r) return;
   try { await api('/api/password', { method: 'POST', body: r }); toast('Password changed'); } catch (e) { toast(e.message); }
 }
+
+// ---- hooks for the Android app ----
+// back button: close whatever is open first, then step back to Notes; false lets the app go to the background
+window.quireBack = () => {
+  const d = document.querySelector('dialog[open]'); if (d) { d.close(); return true; }
+  const pop = document.querySelector('.pop'); if (pop) { pop.remove(); return true; }
+  const sc = document.querySelector('.scrim'); if (sc) { sc.click(); return true; }
+  if (document.body.classList.contains('focus')) { document.body.classList.remove('focus'); return true; }
+  if (!S.book) return false;
+  if (S.view === 'bible' && S.entry && phone()) { S.entry = null; render(); return true; }
+  if (S.view === 'outline') { go('cork'); return true; }
+  if (S.view !== 'notes') { go('notes'); return true; }
+  return false;
+};
+// text shared from another app lands in the quick note box
+window.quireShared = text => {
+  if (!S.book || !$('#view')) return false;
+  const d = store.get('notedraft', { text: '', tags: [] });
+  d.text = (d.text ? d.text + '\n\n' : '') + String(text || '').trim();
+  store.set('notedraft', d);
+  notes.resetDraft && notes.resetDraft();
+  go('notes'); toast('Added to a new note. Tap Save to keep it.');
+  return true;
+};
+window.quireFlush = () => { write.flush(); };
 
 // keyboard: Ctrl/Cmd+1..5 switch views on desktop
 addEventListener('keydown', e => {

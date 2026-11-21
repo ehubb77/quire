@@ -3,6 +3,7 @@ import { S, $, api, B, esc, ic, hooks, toast, menu, upload, pickFile, ago, tagNa
 
 let filter = 'all', q = '', draft = store.get('notedraft', { text: '', tags: [] }), att = null, rec = null;
 const saveDraft = () => store.set('notedraft', draft);
+export const resetDraft = () => { draft = store.get('notedraft', { text: '', tags: [] }); };
 
 // a pick-list of everything a note can be tagged with
 export function tagMenu(anchor, current, done) {
