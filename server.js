@@ -195,6 +195,7 @@ async function api(req, res, url) {
       return M === 'HEAD' ? res.end() : fs.createReadStream(f).pipe(res);
     }
 
+    if (rest === '/export/preview') return ok(req, res, exporter.preview(store, book));
     if ((x = rest.match(/^\/export\/(docx|epub|print)$/))) {
       const name = slug(book.title);
       if (x[1] === 'docx') return send(req, res, 200, exporter.docx(store, book), 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', { 'Content-Disposition': `attachment; filename="${name}.docx"`, 'Cache-Control': 'no-store' });

@@ -15,6 +15,8 @@ setTimeout(async () => {
     const books = await (await get('/api/books')).json();
     if (books.length !== 1 || books[0].words < 2000) fail('book not seeded: ' + JSON.stringify(books));
     for (const k of ['docx', 'epub', 'print']) { const r = await get(`/api/books/${books[0].id}/export/${k}`); const b = Buffer.from(await r.arrayBuffer()); if (!r.ok || b.length < 500) fail(k + ' export'); }
+    const pv = await (await get(`/api/books/${books[0].id}/export/preview`)).json();
+    if (!pv.css || !pv.chapters.length || !pv.chapters[0].html.includes('<p')) fail('ebook preview');
     if ((await fetch(base + '/api/books')).status !== 401) fail('books visible without signing in');
     const ai = await fetch(`${base}/api/books/${books[0].id}/ai`, { method: 'POST', headers: { Cookie: cookie, 'Content-Type': 'application/json' }, body: '{"action":"ask","question":"hi"}' });
     if (ai.status !== 502) fail('assistant should report Ollama unreachable');

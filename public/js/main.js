@@ -6,6 +6,7 @@ import * as bible from './bible.js';
 import * as notes from './notes.js';
 import { renderAsk } from './assist.js';
 import { timerHtml, wireTimer } from './timer.js';
+import { openReader, closeReader } from './reader.js';
 
 const app = $('#app');
 const VIEWS = [['write', 'Write', 'pen'], ['cork', 'Corkboard', 'grid'], ['outline', 'Outline', 'list'], ['bible', 'Story bible', 'people'], ['notes', 'Notes', 'note']];
@@ -171,6 +172,8 @@ async function bookDetails() {
 function exportMenu(anchor) {
   const empty = !bookWords();
   menu(anchor, [
+    { label: 'Preview the ebook', icon: 'book', on: () => openReader(write.flush) },
+    'sep',
     { head: 'Export the manuscript' },
     { label: 'Word document (.docx)', icon: 'file', on: () => dl('docx') },
     { label: 'Ebook (.epub)', icon: 'book', on: () => dl('epub') },
@@ -233,6 +236,8 @@ async function password() {
 // ---- hooks for the Android app ----
 // back button: close whatever is open first, then step back to Notes; false lets the app go to the background
 window.quireBack = () => {
+  if (document.querySelector('.pop')) { document.querySelector('.pop').remove(); return true; }
+  if (closeReader()) return true;
   const d = document.querySelector('dialog[open]'); if (d) { d.close(); return true; }
   const pop = document.querySelector('.pop'); if (pop) { pop.remove(); return true; }
   const sc = document.querySelector('.scrim'); if (sc) { sc.click(); return true; }
