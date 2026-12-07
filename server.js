@@ -10,6 +10,7 @@ const makeAuth = require('./lib/auth');
 const makeStore = require('./lib/store');
 const exporter = require('./lib/export');
 const ai = require('./lib/ai');
+const makeNarration = require('./lib/narration');
 
 const VERSION = require('./package.json').version;
 const PORT = +process.env.PORT || 8112;
@@ -18,6 +19,7 @@ const PUB = path.join(__dirname, 'public');
 fs.mkdirSync(DATA, { recursive: true });
 const auth = makeAuth(DATA);
 const store = makeStore(DATA);
+const narration = makeNarration(DATA);
 
 const F_SET = path.join(DATA, 'settings.json');
 let settings = (() => { try { return JSON.parse(fs.readFileSync(F_SET, 'utf8')); } catch { return {}; } })();
@@ -25,7 +27,7 @@ settings = { dailyGoal: 1000, theme: 'paper', lastBook: '', ...settings };
 const saveSettings = () => { fs.writeFileSync(F_SET + '.tmp', JSON.stringify(settings)); fs.renameSync(F_SET + '.tmp', F_SET); };
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.apk': 'application/vnd.android.package-archive' };
-const CSP = "default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com 'self'; script-src 'self'; connect-src 'self'; frame-src 'self'; frame-ancestors 'self'; base-uri 'none'; form-action 'self'";
+const CSP = "default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com 'self'; script-src 'self'; connect-src 'self' http://localhost:3900 http://127.0.0.1:3900; frame-src 'self'; frame-ancestors 'self'; base-uri 'none'; form-action 'self'";
 
 function send(req, res, code, body, type = 'application/json; charset=utf-8', extra = {}) {
   let buf = Buffer.isBuffer(body) ? body : Buffer.from(typeof body === 'string' ? body : JSON.stringify(body));
@@ -72,6 +74,19 @@ function stats() {
   if (!(days[key(d)] > 0)) d.setDate(d.getDate() - 1);
   while (days[key(d)] > 0) { streak++; d.setDate(d.getDate() - 1); }
   return { today: days[today()] || 0, dailyGoal: settings.dailyGoal, streak, last };
+}
+
+// sends a file from disk, with byte ranges so audio and video can seek
+function streamFile(req, res, f, type, name, inline) {
+  let st; try { st = fs.statSync(f); } catch { return bad(req, res, 404, 'No such file'); }
+  const headers = { 'Content-Type': type, 'Content-Length': st.size, 'Cache-Control': 'private, max-age=86400', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'; img-src 'self'; media-src 'self'; style-src 'unsafe-inline'; sandbox", 'Accept-Ranges': 'bytes', 'Content-Disposition': `${inline ? 'inline' : 'attachment'}; filename="${String(name).replace(/[^\w.\- ]+/g, '_')}"; filename*=UTF-8''${encodeURIComponent(name)}` };
+  const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+  if (range) {
+    const start = range[1] ? +range[1] : st.size - +range[2], end = range[1] && range[2] ? Math.min(+range[2], st.size - 1) : st.size - 1;
+    if (start >= 0 && start <= end) { res.writeHead(206, { ...headers, 'Content-Range': `bytes ${start}-${end}/${st.size}`, 'Content-Length': end - start + 1 }); return req.method === 'HEAD' ? res.end() : fs.createReadStream(f, { start, end }).pipe(res); }
+  }
+  res.writeHead(200, headers);
+  return req.method === 'HEAD' ? res.end() : fs.createReadStream(f).pipe(res);
 }
 
 const slug = s => String(s || 'book').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, ' ').slice(0, 60) || 'book';
@@ -184,15 +199,32 @@ async function api(req, res, url) {
       const f = store.filePath(book, x[1]);
       let meta; try { meta = JSON.parse(fs.readFileSync(f + '.json', 'utf8')); } catch { return bad(req, res, 404, 'No such file'); }
       const inline = /^(image\/(png|jpeg|gif|webp)|audio\/[\w.+-]+|video\/(mp4|webm)|application\/pdf)$/.test(meta.type);
-      const st = fs.statSync(f);
-      const headers = { 'Content-Type': inline ? meta.type : 'application/octet-stream', 'Content-Length': st.size, 'Cache-Control': 'private, max-age=86400', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'; img-src 'self'; media-src 'self'; style-src 'unsafe-inline'; sandbox", 'Accept-Ranges': 'bytes', 'Content-Disposition': `${inline ? 'inline' : 'attachment'}; filename="${meta.name.replace(/[^\w.\- ]+/g, '_')}"` };
-      const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
-      if (range) {
-        const start = range[1] ? +range[1] : st.size - +range[2], end = range[1] && range[2] ? Math.min(+range[2], st.size - 1) : st.size - 1;
-        if (start >= 0 && start <= end) { res.writeHead(206, { ...headers, 'Content-Range': `bytes ${start}-${end}/${st.size}`, 'Content-Length': end - start + 1 }); return fs.createReadStream(f, { start, end }).pipe(res); }
+      return streamFile(req, res, f, inline ? meta.type : 'application/octet-stream', meta.name, inline);
+    }
+
+    // ---- narration (audio made by VoiceStudio on the laptop, kept here) ----
+    if (rest === '/narration') return ok(req, res, { chapters: narration.list(store, book) });
+    if (rest === '/narration/script') {
+      if (url.searchParams.get('format') === 'md') return send(req, res, 200, narration.markdown(store, book), 'text/markdown; charset=utf-8', { 'Content-Disposition': `attachment; filename="${slug(book.title)} - narration script.md"`, 'Cache-Control': 'no-store' });
+      return ok(req, res, narration.script(store, book));
+    }
+    if ((x = rest.match(/^\/narration\/([A-Za-z0-9]{4,20})$/))) {
+      const ch = book.chapters.find(c => c.id === x[1]);
+      if (!ch) return bad(req, res, 404, 'No such chapter');
+      if (M === 'PUT') {
+        const type = String(req.headers['content-type'] || '').split(';')[0].trim().toLowerCase();
+        if (!narration.AUDIO_TYPES.test(type)) return bad(req, res, 400, 'That isn’t an audio file Quire can keep (MP3, M4A/M4B, WAV, OGG or FLAC).');
+        const h = k => decodeURIComponent(String(req.headers['x-quire-' + k] || ''));
+        try { return ok(req, res, await narration.save(req, book, ch.id, { type, voice: h('voice'), hash: h('hash'), seconds: h('seconds'), source: h('source') })); }
+        catch (e) { return bad(req, res, 400, e.message); }
       }
-      res.writeHead(200, headers);
-      return M === 'HEAD' ? res.end() : fs.createReadStream(f).pipe(res);
+      if (M === 'DELETE') return ok(req, res, { ok: narration.remove(book, ch.id) });
+      if (M === 'GET' || M === 'HEAD') {
+        const m = narration.meta(book, ch.id); if (!m) return bad(req, res, 404, 'This chapter isn’t narrated yet.');
+        const n = book.chapters.indexOf(ch) + 1;
+        const name = `${slug(book.title)} - ${String(n).padStart(2, '0')} ${slug(ch.title)}.${narration.ext(m.type)}`;
+        return streamFile(req, res, narration.file(book, ch.id), m.type, name, url.searchParams.get('download') !== '1');
+      }
     }
 
     if (rest === '/export/preview') return ok(req, res, exporter.preview(store, book));
