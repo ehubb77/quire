@@ -48,6 +48,7 @@ export const vs = {
       if (!ev || typeof ev !== 'object') return;
       const p = progressOf(ev); if (p != null) onProgress(p, ev);
       const o = outputOf(ev); if (o) output = o;
+      if (Array.isArray(ev.failed_chapters) && ev.failed_chapters.length) err = 'VoiceStudio couldn’t read this chapter.';
       if (ev.type === 'error' || ev.event === 'error' || ev.status === 'error' || ev.status === 'failed') err = ev.message || ev.error || ev.detail || 'VoiceStudio stopped with an error.';
     };
     if (/event-stream/.test(type)) {
