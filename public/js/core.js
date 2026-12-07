@@ -18,7 +18,7 @@ const P = {
   side: 'M4 4h16v16H4zM9 4v16', link: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1',
   file: 'M6 3h8l4 4v14H6zM14 3v4h4', search: 'M10.5 18a7.5 7.5 0 1 0 0-15 7.5 7.5 0 0 0 0 15zM16 16l5 5', send: 'M4 12l16-8-6 16-2.5-6.5z',
   focus: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5', info: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 11v6M12 7h.01', history: 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2',
-  check: 'M5 12l5 5 9-10', undo: 'M9 14L4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3',
+  check: 'M5 12l5 5 9-10', headphones: 'M4 15v-3a8 8 0 0 1 16 0v3M4 15h3v6H5a1 1 0 0 1-1-1zM20 15h-3v6h2a1 1 0 0 0 1-1z', undo: 'M9 14L4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3',
 };
 export const ic = (n, cls = '') => `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n] || ''}"/></svg>`;
 

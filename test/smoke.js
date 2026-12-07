@@ -20,7 +20,24 @@ setTimeout(async () => {
     if ((await fetch(base + '/api/books')).status !== 401) fail('books visible without signing in');
     const ai = await fetch(`${base}/api/books/${books[0].id}/ai`, { method: 'POST', headers: { Cookie: cookie, 'Content-Type': 'application/json' }, body: '{"action":"ask","question":"hi"}' });
     if (ai.status !== 502) fail('assistant should report Ollama unreachable');
-    console.log('OK: seed, exports, sign-in check, assistant error');
+    // narration: list, script, save audio, play it back with ranges, remove it
+    const NB = `${base}/api/books/${books[0].id}/narration`;
+    const nl = await (await get('/api/books/' + books[0].id + '/narration')).json();
+    if (nl.chapters.length !== 3 || !nl.chapters[0].hash || nl.chapters[0].audio) fail('narration list');
+    const sc = await (await get('/api/books/' + books[0].id + '/narration/script')).json();
+    if (!sc.chapters[0].text || /\* \* \*/.test(sc.chapters[0].text)) fail('narration script');
+    const md = await (await get('/api/books/' + books[0].id + '/narration/script?format=md')).text();
+    if (!md.startsWith('# ')) fail('narration markdown');
+    const cid = nl.chapters[0].id, put = (type, bodyBuf) => fetch(`${NB}/${cid}`, { method: 'PUT', headers: { Cookie: cookie, 'Content-Type': type, 'X-Quire-Hash': nl.chapters[0].hash, 'X-Quire-Voice': encodeURIComponent('Eric’s voice'), 'X-Quire-Seconds': '61' }, body: bodyBuf });
+    if ((await put('text/html', Buffer.alloc(500))).status !== 400) fail('non-audio accepted');
+    if (!(await put('audio/mpeg', Buffer.alloc(5000, 7))).ok) fail('save audio');
+    const nl2 = await (await get('/api/books/' + books[0].id + '/narration')).json();
+    if (!nl2.chapters[0].audio || nl2.chapters[0].audio.voice !== 'Eric’s voice' || nl2.chapters[0].audio.hash !== nl2.chapters[0].hash) fail('audio meta');
+    const rg = await fetch(`${NB}/${cid}`, { headers: { Cookie: cookie, Range: 'bytes=0-99' } });
+    if (rg.status !== 206 || (await rg.arrayBuffer()).byteLength !== 100) fail('audio range');
+    if ((await fetch(`${NB}/${cid}`)).status !== 401) fail('audio visible without signing in');
+    if (!(await (await fetch(`${NB}/${cid}`, { method: 'DELETE', headers: { Cookie: cookie } })).json()).ok) fail('remove audio');
+    console.log('OK: seed, exports, sign-in check, assistant error, narration');
   } catch (e) { fail(e.message); }
   srv.kill(); fs.rmSync(dir, { recursive: true, force: true });
 }, 700);

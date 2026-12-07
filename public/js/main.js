@@ -7,9 +7,10 @@ import * as notes from './notes.js';
 import { renderAsk } from './assist.js';
 import { timerHtml, wireTimer } from './timer.js';
 import { openReader, closeReader } from './reader.js';
+import * as listen from './listen.js';
 
 const app = $('#app');
-const VIEWS = [['write', 'Write', 'pen'], ['cork', 'Corkboard', 'grid'], ['outline', 'Outline', 'list'], ['bible', 'Story bible', 'people'], ['notes', 'Notes', 'note']];
+const VIEWS = [['write', 'Write', 'pen'], ['cork', 'Corkboard', 'grid'], ['outline', 'Outline', 'list'], ['bible', 'Story bible', 'people'], ['notes', 'Notes', 'note'], ['listen', 'Listen', 'headphones']];
 const TABS = [['notes', 'Notes', 'note'], ['bible', 'Bible', 'people'], ['write', 'Write', 'pen'], ['cork', 'Plan', 'grid'], ['ask', 'Ask', 'spark']];
 let config = {}, wasPhone = phone();
 
@@ -120,7 +121,7 @@ function render() {
   if (S.scene && !sceneOf(S.scene)) S.scene = null;
   header(); tabs();
   document.title = `${S.book.title} · Quire`;
-  const views = { write: write.render, cork: renderCork, outline: renderOutline, bible: bible.render, notes: notes.render, ask: renderAsk };
+  const views = { write: write.render, cork: renderCork, outline: renderOutline, bible: bible.render, notes: notes.render, ask: renderAsk, listen: listen.render };
   if (phone() && S.view === 'cork') {
     // Plan on a phone: corkboard with a switch to the outline
     v.innerHTML = '<div style="flex:1;display:flex;flex-direction:column;min-height:0"><div class="phonebar"><button class="btn small" data-p="cork" aria-pressed="true">Corkboard</button><button class="btn small" data-p="outline">Outline</button></div><div id="pv" style="flex:1;display:flex;min-height:0;overflow:auto"></div></div>';
@@ -190,7 +191,7 @@ function appMenu(anchor) {
   const s = S.settings;
   const set = async patch => { S.settings = await api('/api/settings', { method: 'PUT', body: patch }); applyLook(); };
   menu(anchor, [
-    ...(phone() ? [{ label: 'Export', icon: 'download', on: () => setTimeout(() => exportMenu(anchor), 0) }, { label: 'Goals', icon: 'check', on: goals }] : []),
+    ...(phone() ? [{ label: 'Listen to the book', icon: 'headphones', on: () => go('listen') }, { label: 'Export', icon: 'download', on: () => setTimeout(() => exportMenu(anchor), 0) }, { label: 'Goals', icon: 'check', on: goals }] : []),
     { head: 'Look' },
     { label: 'Paper', icon: 'sun', check: s.theme === 'paper', on: () => set({ theme: 'paper' }) },
     { label: 'Night', icon: 'moon', check: s.theme === 'night', on: () => set({ theme: 'night' }) },
@@ -260,10 +261,10 @@ window.quireShared = text => {
 };
 window.quireFlush = () => { write.flush(); };
 
-// keyboard: Ctrl/Cmd+1..5 switch views on desktop
+// keyboard: Ctrl/Cmd+1..6 switch views on desktop
 addEventListener('keydown', e => {
   if (!(e.ctrlKey || e.metaKey) || e.altKey || !S.book) return;
-  const i = +e.key; if (i >= 1 && i <= 5) { e.preventDefault(); go(VIEWS[i - 1][0]); }
+  const i = +e.key; if (i >= 1 && i <= VIEWS.length) { e.preventDefault(); go(VIEWS[i - 1][0]); }
 });
 
 (async () => {

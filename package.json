@@ -1,6 +1,6 @@
 {
   "name": "quire",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "private": true,
   "description": "Quire: a novel-writing app with binder, corkboard, outline, story bible, notes, goals, sprint timer, an Ollama assistant and Word/ebook/PDF export.",
   "main": "server.js",

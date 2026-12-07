@@ -34,3 +34,14 @@ keystore for every update). Copy the APK to `public/quire.apk`; it's served at `
 ## Test
 
 `npm test` runs a quick end-to-end check against a temporary data folder.
+
+## Listen (0.2.0)
+
+Quire can read your book aloud in your own voice, using [VoiceStudio](https://voicestudio.sh) on your laptop.
+Open VoiceStudio on the laptop, open Quire in a browser on that same laptop, and go to **Listen**. Pick your
+cloned voice and press **Narrate**. Each chapter is sent to VoiceStudio's local API (`http://localhost:3900`),
+and the finished audio is saved in Quire (`data/books/<id>/narration/`), private to you. Chapters you edit
+afterwards are marked "Text changed since" so you can read them again. You can listen on any device.
+If VoiceStudio won't talk to the browser, download the narration script (Markdown, one `#` heading per
+chapter), make the audiobook in VoiceStudio's own Narrate screen, and add each chapter's audio with ⋯.
+Test stand-in: `node test/fake-voicestudio.js` answers on port 3900.
