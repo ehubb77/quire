@@ -8,7 +8,8 @@ const WPM = 155; // a comfortable narration pace, for time estimates
 // ---------------------------------------------------------------------------
 // VoiceStudio on this computer
 // ---------------------------------------------------------------------------
-const HOSTS = ['http://127.0.0.1:3900', 'http://localhost:3900'];
+// 3901 is the bridge in front of VoiceStudio that lets Quire in (VoiceStudio itself refuses other pages); 3900 is VoiceStudio direct.
+const HOSTS = ['http://127.0.0.1:3901', 'http://127.0.0.1:3900', 'http://localhost:3900'];
 export const vs = {
   base: null, state: 'checking', // checking | ready | blocked | off
   async check() {
@@ -78,7 +79,7 @@ export const vs = {
     return a.blob();
   },
 };
-async function errText(r) { const t = await r.text().catch(() => ''); try { const j = JSON.parse(t); const d = j.detail || j.error || j.message; return typeof d === 'string' ? d : JSON.stringify(d).slice(0, 200); } catch { return t.slice(0, 200) || `VoiceStudio said ${r.status}`; } }
+async function errText(r) { const t = await r.text().catch(() => ''); try { const j = JSON.parse(t); const d = j.detail || j.error || j.message; if (d && d.code === 'model_licence_required') return 'VoiceStudio needs you to accept its voice model’s licence first. Open http://localhost:3900, go to Model Catalogue, and accept it.'; return typeof d === 'string' ? d : d && d.message ? d.message : JSON.stringify(d).slice(0, 200); } catch { return t.slice(0, 200) || `VoiceStudio said ${r.status}`; } }
 function progressOf(e) {
   for (const k of ['progress', 'percent', 'pct', 'fraction']) if (typeof e[k] === 'number') return e[k] > 1 ? e[k] / 100 : e[k];
   for (const [a, b] of [['done', 'total'], ['completed', 'total'], ['current', 'total'], ['segment', 'segments'], ['span', 'spans'], ['index', 'count']]) if (typeof e[a] === 'number' && e[b] > 0) return Math.min(1, e[a] / e[b]);

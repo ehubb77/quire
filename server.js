@@ -27,7 +27,7 @@ settings = { dailyGoal: 1000, theme: 'paper', lastBook: '', ...settings };
 const saveSettings = () => { fs.writeFileSync(F_SET + '.tmp', JSON.stringify(settings)); fs.renameSync(F_SET + '.tmp', F_SET); };
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.apk': 'application/vnd.android.package-archive' };
-const CSP = "default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com 'self'; script-src 'self'; connect-src 'self' http://localhost:3900 http://127.0.0.1:3900; frame-src 'self'; frame-ancestors 'self'; base-uri 'none'; form-action 'self'";
+const CSP = "default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com 'self'; script-src 'self'; connect-src 'self' http://localhost:3900 http://127.0.0.1:3900 http://127.0.0.1:3901; frame-src 'self'; frame-ancestors 'self'; base-uri 'none'; form-action 'self'";
 
 function send(req, res, code, body, type = 'application/json; charset=utf-8', extra = {}) {
   let buf = Buffer.isBuffer(body) ? body : Buffer.from(typeof body === 'string' ? body : JSON.stringify(body));
