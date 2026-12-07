@@ -48,6 +48,7 @@ export const vs = {
       if (!ev || typeof ev !== 'object') return;
       const p = progressOf(ev); if (p != null) onProgress(p, ev);
       const o = outputOf(ev); if (o) output = o;
+      if (Array.isArray(ev.failed_chapters) && ev.failed_chapters.length) err = 'VoiceStudio couldn’t read this chapter.';
       if (ev.type === 'error' || ev.event === 'error' || ev.status === 'error' || ev.status === 'failed') err = ev.message || ev.error || ev.detail || 'VoiceStudio stopped with an error.';
     };
     if (/event-stream/.test(type)) {
@@ -124,7 +125,7 @@ async function checkVs() {
     const want = store.get('voice');
     L.voice = L.voices.find(v => v.id === (want && want.id)) || L.voices.find(v => /clone/i.test(v.kind)) || L.voices[0] || null;
   }
-  drawVs(); drawHead();
+  drawVs(); drawHead(); drawList();
 }
 
 function draw() {
@@ -164,7 +165,7 @@ function drawVs() {
     c.innerHTML = `<span class="vs-dot"></span><div class="vs-txt"><b>VoiceStudio is ready</b><span>${L.voices.length ? 'Pick the voice that reads your book.' : 'No voices yet. In VoiceStudio, open <b>Clone</b> and make one from a recording of you.'}</span></div>
 <div class="vs-pick">${L.voices.length ? `<label class="sr" for="vsvoice">Voice</label><select class="field" id="vsvoice">${L.voices.map(v => `<option value="${esc(v.id)}"${L.voice && L.voice.id === v.id ? ' selected' : ''}>${esc(v.name)}</option>`).join('')}</select>
 <button class="btn" id="vssample" ${L.voice ? '' : 'disabled'}>${ic('play')} Hear it</button>` : `<button class="btn" id="vsagain">Check again</button>`}</div>`;
-    const sel = $('#vsvoice', c); if (sel) sel.onchange = () => { L.voice = L.voices.find(v => v.id === sel.value) || null; store.set('voice', L.voice); drawHead(); };
+    const sel = $('#vsvoice', c); if (sel) sel.onchange = () => { L.voice = L.voices.find(v => v.id === sel.value) || null; store.set('voice', L.voice); drawHead(); drawList(); };
     const smp = $('#vssample', c); if (smp) smp.onclick = () => sample(smp);
     const ag = $('#vsagain', c); if (ag) ag.onclick = checkVs;
     return;

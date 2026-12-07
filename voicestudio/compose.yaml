@@ -6,8 +6,11 @@ services:
     container_name: voicestudio
     restart: unless-stopped
     ports:
-      - "127.0.0.1:3900:3900"   # VoiceStudio itself: open http://localhost:3900
+      - "127.0.0.1:3900:3910"   # VoiceStudio's own screens: open http://localhost:3900 (goes through the bridge so it counts as this computer)
       - "127.0.0.1:3901:3901"   # the bridge Quire uses
+    environment:
+      # web pages VoiceStudio accepts requests from (Quire on the server, on the web, and in testing)
+      - OMNIVOICE_ALLOWED_ORIGINS=http://192.168.1.110:8112,https://quire.mediahubb.me,http://localhost:8112
     volumes:
       - voicestudio-data:/app/omnivoice_data   # your voices and models
     deploy:
@@ -35,6 +38,27 @@ volumes:
 configs:
   bridge:
     content: |
+      # VoiceStudio refuses settings changes (like installing models) unless they come from
+      # this computer. Docker's port forwarding hides that, so its screens go through here too.
+      map $$http_upgrade $$conn_upgrade {
+        default upgrade;
+        "" "";
+      }
+      server {
+        listen 3910;
+        client_max_body_size 2g;
+        location / {
+          proxy_pass http://127.0.0.1:3900;
+          proxy_http_version 1.1;
+          proxy_set_header Host $$http_host;
+          proxy_set_header Upgrade $$http_upgrade;
+          proxy_set_header Connection $$conn_upgrade;
+          proxy_buffering off;
+          proxy_request_buffering off;
+          proxy_read_timeout 6h;
+          proxy_send_timeout 6h;
+        }
+      }
       # Only these pages may use VoiceStudio through the bridge.
       map $$http_origin $$quire {
         default "";
@@ -61,6 +85,9 @@ configs:
           proxy_set_header Host localhost:3900;
           proxy_set_header Origin "";
           proxy_set_header Referer "";
+          proxy_set_header Sec-Fetch-Site "";
+          proxy_set_header Sec-Fetch-Mode "";
+          proxy_set_header Sec-Fetch-Dest "";
           proxy_set_header Connection "";
           proxy_buffering off;
           proxy_read_timeout 6h;
