@@ -12,7 +12,8 @@ services:
       # web pages VoiceStudio accepts requests from (Quire on the server, on the web, and in testing)
       - OMNIVOICE_ALLOWED_ORIGINS=http://192.168.1.110:8112,https://quire.mediahubb.me,http://localhost:8112
     volumes:
-      - voicestudio-data:/app/omnivoice_data   # your voices and models
+      - voicestudio-data:/app/omnivoice_data   # downloaded models
+      - voicestudio-home:/root/.omnivoice       # your voices, settings and licence choices
     deploy:
       resources:
         reservations:
@@ -33,7 +34,9 @@ services:
 
 volumes:
   voicestudio-data:
-    external: true   # made by the first docker run, keeps your voices
+    external: true   # made by the first docker run, keeps the models
+  voicestudio-home:
+    name: voicestudio-home
 
 configs:
   bridge:
