@@ -9,7 +9,7 @@ services:
     environment:
       - TZ=America/Detroit
       - OLLAMA_URL=http://ollama:11434   # the assistant; uses the Ollama container on the mediahubb network
-      - OLLAMA_MODEL=qwen2.5:7b          # any model you've pulled into Ollama
+      - OLLAMA_MODEL=qwen3:8b          # any model you've pulled into Ollama
     volumes:
       - ./data:/data             # your books, notes, pictures and voice notes. Back this folder up.
     mem_limit: 512m

@@ -22,7 +22,7 @@ docker compose up -d --build      # http://<server>:8112
 Data lives in `./data` (books, scenes, snapshots, uploaded files). Updates: `./update.sh`.
 Forgot the password: `docker exec quire node lib/reset-password.js 'new password'`, then `docker restart quire`.
 
-Settings (compose.yaml): `OLLAMA_URL`, `OLLAMA_MODEL` (default qwen2.5:7b), `OLLAMA_CTX` (default 8192).
+Settings (compose.yaml): `OLLAMA_URL`, `OLLAMA_MODEL` (default qwen3:8b), `OLLAMA_CTX` (default 8192).
 
 ## Android app
 
