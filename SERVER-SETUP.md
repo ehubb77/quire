@@ -8,7 +8,7 @@ Paste this into the Claude session on the server:
 > `~/.ssh/config`, the same way Parse is set up, and show me the public key so I can add it on GitHub under
 > quire → Settings → Deploy keys). Check the Ollama container is called `ollama` and is on the `mediahubb`
 > Docker network; if not, set `OLLAMA_URL` in compose.yaml to an address Quire can reach (like
-> `http://192.168.1.110:11434`), and check `qwen2.5:7b` is pulled (`docker exec ollama ollama list`).
+> `http://192.168.1.110:11434`), and check `qwen3:8b` is pulled (`docker exec ollama ollama list`).
 > Then run `./update.sh`. It should log "Quire 0.1.1 on :8112".
 
 Then:
